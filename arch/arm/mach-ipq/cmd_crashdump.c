@@ -3142,18 +3142,28 @@ exit:
 /**
  * is_compress_buf_in_dram() - check the temporary compression buffer placed
  * right below the given address lies within a single DRAM bank
- * &start - start address of the dump to be compressed
+ * &dump_entry - dump entry to be compressed
  */
-static bool is_compress_buf_in_dram(uint64_t start)
+static bool is_compress_buf_in_dram(const crashdump_infos_int_t *dump_entry)
 {
 	int i;
+	uint64_t bank_start;
+	uint64_t bank_end;
+	uint64_t start = dump_entry->start_addr;
+	uint64_t size = dump_entry->size;
 
-	if (start < TEMP_COMPRESS_BUF_SZ)
+	if (!size || start < TEMP_COMPRESS_BUF_SZ)
 		return false;
 
 	for (i = 0; i < CONFIG_NR_DRAM_BANKS; i++) {
-		if (start - TEMP_COMPRESS_BUF_SZ >= gd->bd->bi_dram[i].start &&
-		    start <= gd->bd->bi_dram[i].start + gd->bd->bi_dram[i].size)
+		bank_start = (uint64_t)gd->bd->bi_dram[i].start;
+		bank_end = bank_start +
+			(uint64_t)gd->bd->bi_dram[i].size;
+
+		if (start - TEMP_COMPRESS_BUF_SZ >=
+				bank_start &&
+		    start < bank_end &&
+		    size <= bank_end - start)
 			return true;
 	}
 
@@ -3186,7 +3196,7 @@ static int dump_to_dst(crashdump_config_t *dump_config,
 		phys_addr_t compressed_out_sz;
 
 		if (!iface_cfg->comp_out_addr &&
-		    is_compress_buf_in_dram(dump_entry->start_addr))
+		    is_compress_buf_in_dram(dump_entry))
 		{
 			iface_cfg->comp_out_addr = dump_entry->start_addr
 				- TEMP_COMPRESS_BUF_SZ;
