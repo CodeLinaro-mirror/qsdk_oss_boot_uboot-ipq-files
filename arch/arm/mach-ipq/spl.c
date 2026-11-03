@@ -1792,21 +1792,22 @@ static void ipq_spl_log_lcs_state(void)
  * ipq_spl_log_debug_state() - Log debug enable/disable state
  *
  * This function reads the feature provisioning registers and prints
- * the debug state for APSS, TME-L, and Q6.
+ * the debug state for APSS, TME-L, and (marina) Q6.
  */
 static void ipq_spl_log_debug_state(void)
 {
 	u32 feat_prov_out0;
-	u32 feat_prov_out2;
 	bool apss_debug_disabled;
 	bool tmel_debug_disabled;
+#if defined(CONFIG_TARGET_IPQ5424)
+	u32 feat_prov_out2;
 	bool q6_debug_disabled;
+#endif
 
 	/*
 	 * Read feature provisioning registers
 	 */
 	feat_prov_out0 = readl(IPQ_SPL_FEAT_PROV_OUT0_ADDR);
-	feat_prov_out2 = readl(IPQ_SPL_FEAT_PROV_OUT2_ADDR);
 
 	/*
 	 * Check debug disable bits (1 = disabled, 0 = enabled)
@@ -1815,6 +1816,19 @@ static void ipq_spl_log_debug_state(void)
 	apss_debug_disabled = (feat_prov_out0 & IPQ_SPL_FEAT_PROV_APSS_MASK) >>
 			IPQ_SPL_FEAT_PROV_APSS_SHIFT;
 	tmel_debug_disabled = feat_prov_out0 & IPQ_SPL_FEAT_PROV_TMEL_MASK;
+
+#if !defined(CONFIG_TARGET_IPQ5424)
+	/*
+	 * These targets have no internal Q6; the bit this macro would
+	 * read on Marina is a spare debug bit here, so it is not
+	 * reported.
+	 */
+	printf("%-24s APSS : %s , TME-L :%s\n",
+			"Debug state:",
+			apss_debug_disabled ? "Disabled" : "Enabled",
+			tmel_debug_disabled ? "Disabled" : "Enabled");
+#else
+	feat_prov_out2 = readl(IPQ_SPL_FEAT_PROV_OUT2_ADDR);
 	q6_debug_disabled = (feat_prov_out2 & IPQ_SPL_FEAT_PROV_Q6_MASK) >>
 			IPQ_SPL_FEAT_PROV_Q6_SHIFT;
 
@@ -1823,6 +1837,7 @@ static void ipq_spl_log_debug_state(void)
 			apss_debug_disabled ? "Disabled" : "Enabled",
 			tmel_debug_disabled ? "Disabled" : "Enabled",
 			q6_debug_disabled ? "Disabled" : "Enabled");
+#endif
 }
 
 /**
