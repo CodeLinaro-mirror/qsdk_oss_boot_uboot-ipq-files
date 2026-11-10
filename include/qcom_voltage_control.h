@@ -26,7 +26,10 @@ struct qcom_voltage_policy_state {
 	u32 target_uv;
 };
 
-int qcom_voltage_control_set_configured_mode(const char *dev_name);
+/* Apply configured modes and store @rail_name's mode in @mode if applied. */
+int qcom_voltage_control_set_configured_mode(const char *dev_name,
+					     const char *rail_name,
+					     enum qcom_voltage_mode *mode);
 
 int qcom_voltage_control_calc_olv_uv(u32 fuse_val, u32 vref_uv,
 				     u32 sign_bit, u32 step_uv,

@@ -567,32 +567,41 @@ static int qvc_set_rail_mode(struct qvc_rail *rail,
 	return 0;
 }
 
-int qcom_voltage_control_set_configured_mode(const char *dev_name)
+int qcom_voltage_control_set_configured_mode(const char *dev_name,
+					     const char *rail_name,
+					     enum qcom_voltage_mode *mode)
 {
 	struct qvc_plat *plat;
 	struct udevice *dev;
 	int ret;
 	int i;
 
+	if (!dev_name || !rail_name || !mode)
+		return -EINVAL;
+
+	*mode = (enum qcom_voltage_mode)-1;
+
 	ret = uclass_get_device_by_name(UCLASS_MISC, dev_name, &dev);
-	if (ret) {
-		pr_err("voltage-control device '%s' not found ret=%d\n",
-		       dev_name, ret);
+	if (ret)
 		return ret;
-	}
 
 	plat = dev_get_plat(dev);
 	if (!plat || !plat->nrails)
 		return -EINVAL;
 
 	for (i = 0; i < plat->nrails; i++) {
-		ret = qvc_set_rail_mode(&plat->rails[i],
-					plat->rails[i].configured_mode);
+		struct qvc_rail *rail = &plat->rails[i];
+
+		ret = qvc_set_rail_mode(rail, rail->configured_mode);
 		if (ret)
 			return ret;
+
+		if (!strcmp(rail->desc->rail_name, rail_name)) {
+			*mode = rail->configured_mode;
+		}
 	}
 
-	return 0;
+	return (int)*mode < 0 ? -ENOENT : 0;
 }
 
 static int qvc_parse_backend(ofnode node, struct qvc_rail *rail)
