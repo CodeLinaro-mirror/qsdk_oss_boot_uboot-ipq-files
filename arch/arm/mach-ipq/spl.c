@@ -215,6 +215,7 @@ struct pbl_shared_data {
 #define QCDAREKEY			"qc_dare_key"
 #define QCUART				"qc_uart"
 #define QCLIB_LOG_BUFFER		"qclib_log_buffer"
+#define QCDDR_CX_VOLTAGE_MODE		"qc_ddr_cx_voltage_mode"
 
 /*
  * Total size of the SMEM-resident console log buffer: must be large enough
@@ -222,6 +223,8 @@ struct pbl_shared_data {
  * live SPL logging generated after consolidation (through end of SPL).
  */
 #define SMEM_CONSOLE_LOG_SIZE		0x4000
+
+static enum qcom_voltage_mode ddr_cx_voltage_mode;
 
 /*
  * Image version table definitions
@@ -2494,6 +2497,19 @@ static int ipq_spl_qclib_fixup(void *ctx)
 
 	qclib_entry = (ipq_spl_jump_img_entry_t)entry_point;
 
+	if (CONFIG_IS_ENABLED(QCOM_FUSE_VOLTAGE_CONTROL)) {
+		if ((int)ddr_cx_voltage_mode >= 0) {
+			ret = ipq_spl_set_iftbl_entry(&pctx->if_tbl,
+						      QCDDR_CX_VOLTAGE_MODE,
+						      (uintptr_t)&ddr_cx_voltage_mode,
+						      sizeof(ddr_cx_voltage_mode), 0);
+			if (ret)
+				return ret;
+		} else {
+			pr_warn("DDR CX mode unavailable; using QCLIB default\n");
+		}
+	}
+
 	pr_info("Jumping to Image: %s at 0x%llx\n", pctx->img_tbl->img_name,
 		entry_point);
 	qclib_entry(&pctx->if_tbl, NULL);
@@ -3994,10 +4010,15 @@ void board_init_f(ulong dummy)
 	}
 
 	if (CONFIG_IS_ENABLED(QCOM_FUSE_VOLTAGE_CONTROL)) {
-		ret = qcom_voltage_control_set_configured_mode("voltage-control");
-		if (ret && ret != -ENODEV)
+		ddr_cx_voltage_mode = (enum qcom_voltage_mode)-1;
+		ret = qcom_voltage_control_set_configured_mode("voltage-control",
+							       "ddr_cx",
+							       &ddr_cx_voltage_mode);
+		if (ret && ret != -ENODEV && ret != -ENOENT)
 			pr_err("voltage setup failed (ret=%d)\n", ret);
 		ret = 0;
+	} else {
+		ddr_cx_voltage_mode = (enum qcom_voltage_mode)-1;
 	}
 
 	ret = ipq_spl_loader_pre_ddr(spl_boot_device());
