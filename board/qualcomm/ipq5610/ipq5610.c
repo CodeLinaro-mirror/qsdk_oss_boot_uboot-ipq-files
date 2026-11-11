@@ -15,6 +15,9 @@
 #include <irq_func.h>
 #include <hang.h>
 
+#include <dm/lists.h>
+#include <dm/root.h>
+
 /* External declarations for SPL functions */
 extern u8 get_boot_mode(void);
 
@@ -109,6 +112,7 @@ const u8 comm_type_map[FUNC_MAX] = {
 	[FUNC_AES_DECRYPT]	 = COMM_TYPE_TME,
 	[FUNC_AES_DERIVE_KEY]	 = COMM_TYPE_TME,
 	[FUNC_AES_CLEAR_KEY]	 = COMM_TYPE_TME,
+	[FUNC_FUSEIPQ]		 = COMM_TYPE_OPTEE,
 };
 
 void ipq_update_comm_type(void)
@@ -142,6 +146,17 @@ void ipq_board_early_init_f(void)
 	 * This clk require for Block control reset
 	 */
 	writel((readl(IM_SLEEP_CLK) | BIT(0)), IM_SLEEP_CLK);
+}
+
+void ipq_bind_optee_driver(void)
+{
+	struct udevice *dev;
+	ofnode node = ofnode_path("/firmware/optee");
+	int ret;
+
+	ret = device_bind_driver_to_node(dm_root(), "optee", "optee", node, &dev);
+	if (ret)
+		printf("optee: bind failed (%d)\n", ret);
 }
 
 #if !defined(CONFIG_SPL)
