@@ -1069,7 +1069,8 @@ int extract_ubi_volume(char *vol_name, char *if_name, char *of_name)
 char * check_image_exist(char *imgname) {
 	DIR* FD;
 	struct dirent* in_file;
-	char extension[256] = "/tmp/";
+	static char extension[PATH_MAX];
+	char *ret = NULL;
 
 	/* Scanning the in directory */
 	if (NULL == (FD = opendir ("/tmp")))
@@ -1082,14 +1083,13 @@ char * check_image_exist(char *imgname) {
 	{
 		if (strstr(in_file->d_name, imgname)) {
 			printf("%s file found\n", in_file->d_name);
-			strlcat(extension, in_file->d_name, sizeof(extension));
-			strlcpy(in_file->d_name, extension, sizeof(extension));
-			closedir(FD);
-			return in_file->d_name;
+			snprintf(extension, sizeof(extension), "/tmp/%s", in_file->d_name);
+			ret = extension;
+			break;
 		}
 	}
 	closedir(FD);
-	return NULL;
+	return ret;
 }
 
 /**
