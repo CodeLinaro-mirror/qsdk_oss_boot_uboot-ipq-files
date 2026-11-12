@@ -108,8 +108,17 @@ struct jtag_ids qcn9224_jtag_ids[] = {
 enum {
 	PCI_LIST_QCN9224_FUSE = 0,
 	PCI_FUSE_QCN9224,
+	PCI_FUSE_QCN,
 	PCI_DETECT_QCN9224,
 	PCI_LIST
+};
+
+/* Keep legacy QCN9224 consumers separate from the generic fuse targets. */
+static const struct pci_device_id qcn_fuse_device_table[] = {
+	{QCN_VENDOR_ID, QCN9224_DEVICE_ID},
+	{QCN_VENDOR_ID, QCN95XX_DEVICE_ID},
+	{QCN_VENDOR_ID, QCN96XX_DEVICE_ID},
+	{}
 };
 
 extern struct pci_device_id device_table[];
@@ -1000,13 +1009,15 @@ static int pci_cmd(const char *cmd)
 		return PCI_LIST_QCN9224_FUSE;
 	else if (strcmp(cmd, "fuse_qcn9224") == 0)
 		return PCI_FUSE_QCN9224;
+	else if (strcmp(cmd, "fuse_qcn") == 0)
+		return PCI_FUSE_QCN;
 	else if (strcmp(cmd, "detect_qcn9224") == 0)
 		return PCI_DETECT_QCN9224;
 	else
 		return PCI_LIST;
 }
 
-static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
+static int fuse_qcn_device(const struct pci_device_id *ids, int device_index)
 {
 	struct udevice *dev;
 	ulong vendor, device;
@@ -1014,7 +1025,7 @@ static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
 	uintptr_t bar0_base, reg;
 	uint32_t load_addr, file_size;
 
-	ret = pci_find_device_id(ids, device_id, &dev);
+	ret = pci_find_device_id(ids, device_index, &dev);
 	if (ret) {
 		printf("Device not found\n");
 		return CMD_RET_FAILURE;
@@ -1036,17 +1047,28 @@ static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
 	dm_pci_read_config(dev, PCI_VENDOR_ID, &vendor, PCI_SIZE_16);
 	dm_pci_read_config(dev, PCI_DEVICE_ID, &device, PCI_SIZE_16);
 
-	/* Read QCN9224 version */
-	pci_select_window(bar0_base, QCN9224_TCSR_SOC_HW_VERSION);
+	switch (device) {
+	case QCN9224_DEVICE_ID:
+		if (pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+				      QCN9224_TCSR_SOC_HW_VERSION))
+			return CMD_RET_FAILURE;
 
-	version = readl(bar0_base + WINDOW_START +
-			(QCN9224_TCSR_SOC_HW_VERSION & WINDOW_RANGE_MASK));
-
-	version = (version & QCN9224_TCSR_SOC_HW_VERSION_MASK) >>
+		version = readl(bar0_base + WINDOW_START +
+				 (QCN9224_TCSR_SOC_HW_VERSION & WINDOW_RANGE_MASK));
+		version = (version & QCN9224_TCSR_SOC_HW_VERSION_MASK) >>
 					QCN9224_TCSR_SOC_HW_VERSION_SHIFT;
-
-	if (version == 1) {
-		printk("Fusing not supported in QCN9224 V1\n");
+		if (version == 1) {
+			printf("Fusing not supported in QCN9224 V1\n");
+			return CMD_RET_FAILURE;
+		}
+		break;
+	case QCN95XX_DEVICE_ID:
+	case QCN96XX_DEVICE_ID:
+		/* QCN95/96 support fuse programming on V1 and V2. */
+		file_size = SZ_512K;
+		break;
+	default:
+		printf("Fusing not supported for PCI device 0x%lx\n", device);
 		return CMD_RET_FAILURE;
 	}
 
@@ -1072,7 +1094,7 @@ static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
 	if (ret) {
 		printf("Fuse blower bin Download failed, " \
 				"BHI_STATUS 0x%x, ret %d\n", val, ret);
-		print_error_code(bar0_base, true);
+		print_error_code(device, bar0_base, true);
 		ret = CMD_RET_FAILURE;
 		goto fail;
 	}
@@ -1083,7 +1105,7 @@ static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
 	if (ret) {
 		printf("EXECENV is not correct, " \
 				"BHI_EXECENV 0x%x, ret %d\n", val, ret);
-		print_error_code(bar0_base, true);
+		print_error_code(device, bar0_base, true);
 		ret = CMD_RET_FAILURE;
 		goto fail;
 	}
@@ -1095,7 +1117,7 @@ static int fuse_qcn9224(const struct pci_device_id *ids, int device_id)
 					250 * 1000, 12500 * 1000);
 	if (ret) {
 		printf("Fusing failed, ret %d\n", ret);
-		print_error_code(bar0_base, false);
+		print_error_code(device, bar0_base, false);
 		ret = CMD_RET_FAILURE;
 		goto fail;
 	}
@@ -1119,11 +1141,14 @@ static void print_qcn9224_fuse(struct udevice *bus,
 				const struct pci_device_id *ids)
 {
 	struct udevice *dev;
+	ulong device;
 	int val, ret, i = 0;
 	uintptr_t bar0_base;
 
 	ret = pci_bus_find_devices(bus, ids, &i, &dev);
-	if (ret)
+	if (ret || dm_pci_read_config(dev, PCI_DEVICE_ID, &device,
+				      PCI_SIZE_16) ||
+	    device != QCN9224_DEVICE_ID)
 		return;
 
 	dm_pci_read_config32(dev, PCI_BASE_ADDRESS_0, (uint32_t *)&bar0_base);
@@ -1133,7 +1158,8 @@ static void print_qcn9224_fuse(struct udevice *bus,
 		"Value\n", ((dev_seq(bus) - 1) >> 1), dev_seq(bus));
 	printf("------------------------------------------------------\n");
 
-	pci_select_window(bar0_base, QCN9224_SECURE_BOOT0_AUTH_EN);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+			  QCN9224_SECURE_BOOT0_AUTH_EN);
 
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_SECURE_BOOT0_AUTH_EN & WINDOW_RANGE_MASK));
@@ -1142,7 +1168,7 @@ static void print_qcn9224_fuse(struct udevice *bus,
 		QCN9224_SECURE_BOOT0_AUTH_EN,
 			(val & QCN9224_SECURE_BOOT0_AUTH_EN_MASK));
 
-	pci_select_window(bar0_base, QCN9224_OEM_MODEL_ID);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base, QCN9224_OEM_MODEL_ID);
 
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_OEM_MODEL_ID & WINDOW_RANGE_MASK));
@@ -1152,7 +1178,8 @@ static void print_qcn9224_fuse(struct udevice *bus,
 	printf("MODEL ID\t\t   0x%x \t 0x%lx\n", QCN9224_OEM_MODEL_ID,
 			(val & QCN9224_MODEL_ID_MASK));
 
-	pci_select_window(bar0_base, QCN9224_ANTI_ROLL_BACK_FEATURE);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+			  QCN9224_ANTI_ROLL_BACK_FEATURE);
 
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_ANTI_ROLL_BACK_FEATURE & WINDOW_RANGE_MASK));
@@ -1174,7 +1201,8 @@ static void print_qcn9224_fuse(struct udevice *bus,
 			QCN9224_ROT_ACTIVATION_SHIFT);
 
 	for (i = 0; i <= QCN9224_OEM_PK_HASH_SIZE ; i += 4) {
-		pci_select_window(bar0_base, QCN9224_OEM_PK_HASH + i);
+		pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+				  QCN9224_OEM_PK_HASH + i);
 
 		val = readl(bar0_base + WINDOW_START +
 				((QCN9224_OEM_PK_HASH + i) &
@@ -1184,7 +1212,7 @@ static void print_qcn9224_fuse(struct udevice *bus,
 			QCN9224_OEM_PK_HASH + i, val);
 	}
 
-	pci_select_window(bar0_base, QCN9224_JTAG_ID);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base, QCN9224_JTAG_ID);
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_JTAG_ID & WINDOW_RANGE_MASK));
 
@@ -1200,13 +1228,14 @@ static void print_qcn9224_fuse(struct udevice *bus,
 		printf("JTAG ID\t\t\t   0x%x \t 0x%x\n",
 			QCN9224_JTAG_ID, val);
 
-	pci_select_window(bar0_base, QCN9224_SERIAL_NUM);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base, QCN9224_SERIAL_NUM);
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_SERIAL_NUM & WINDOW_RANGE_MASK));
 	printf("Serial Number\t\t   0x%x \t 0x%x\n",
 			QCN9224_SERIAL_NUM, val);
 
-	pci_select_window(bar0_base, QCN9224_PART_TYPE_EXTERNAL);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+			  QCN9224_PART_TYPE_EXTERNAL);
 	val = readl(bar0_base + WINDOW_START +
 			(QCN9224_PART_TYPE_EXTERNAL & WINDOW_RANGE_MASK));
 	val = (val & QCN9224_PART_TYPE_EXTERNAL_MASK) >>
@@ -1222,18 +1251,22 @@ static void detect_qcn9224(struct udevice *bus,
 {
 	int ret;
 	struct udevice *dev;
+	ulong device;
 	int qcn9224_version, index = 0;
 	uintptr_t bar0_base;
 
 	ret = pci_bus_find_devices(bus, ids, &index, &dev);
-	if (ret)
+	if (ret || dm_pci_read_config(dev, PCI_DEVICE_ID, &device,
+				      PCI_SIZE_16) ||
+	    device != QCN9224_DEVICE_ID)
 		return;
 
 	dm_pci_read_config32(dev, PCI_BASE_ADDRESS_0, (uint32_t *)&bar0_base);
 	bar0_base &= 0xFFF00000;
 
 	/* Read QCN9224 version */
-	pci_select_window(bar0_base, QCN9224_TCSR_SOC_HW_VERSION);
+	pci_select_window(QCN9224_DEVICE_ID, bar0_base,
+			  QCN9224_TCSR_SOC_HW_VERSION);
 
 	qcn9224_version = readl(bar0_base + WINDOW_START +
 				(QCN9224_TCSR_SOC_HW_VERSION &
@@ -1287,19 +1320,23 @@ static int do_pci_cmd(struct cmd_tbl *cmdtp, int flag, int argc,
 
 	switch (cmd) {
 	case PCI_FUSE_QCN9224:
+	case PCI_FUSE_QCN:
 		if (argc != 2) {
 			ret = CMD_RET_USAGE;
 			goto fail;
 		} else {
 			device_id = simple_strtoul(argv[1], NULL, 16);
-			if (device_id > CONFIG_IPQ_MAX_PCIE) {
+			if (device_id >= CONFIG_IPQ_MAX_PCIE) {
 				printf("Supported PCIe instances 0 to %d\n",
 					CONFIG_IPQ_MAX_PCIE - 1);
 				ret = CMD_RET_USAGE;
 				goto fail;
 			}
 		}
-		ret = fuse_qcn9224(device_table, device_id);
+		if (cmd == PCI_FUSE_QCN)
+			ret = fuse_qcn_device(qcn_fuse_device_table, device_id);
+		else
+			ret = fuse_qcn_device(device_table, device_id);
 		break;
 	case PCI_LIST:
 		printf("\t Slotid\t\tBus Number\t\tBase Address\t\t"
@@ -1352,6 +1389,10 @@ U_BOOT_CMD(detect_qcn9224, 1, 1, do_pci_cmd,
 U_BOOT_CMD(fuse_qcn9224, 2, 1, do_pci_cmd,
 	   "Fuse QCN9224 V2 fuses and argument is PCIe device ID",
 	   "If not QCN9224 V2, then fuse blow will be skipped");
+
+U_BOOT_CMD(fuse_qcn, 2, 1, do_pci_cmd,
+	   "Fuse a supported QCN PCIe endpoint",
+	   "<matching-device-index> (load the compatible fuse image first)");
 #endif /* CONFIG_IPQ_QCN9224_FUSING */
 
 static int run_xpu_config_test(void)

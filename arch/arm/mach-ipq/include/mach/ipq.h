@@ -145,11 +145,13 @@
 #define reset()				do_reset(NULL, 0, 0, NULL)
 
 /*
- * QCN9224 fusing
+ * QCN PCIe fuse support
  */
 #define QCN_VENDOR_ID					0x17CB
 #define QCN9224_DEVICE_ID				0x1109
 #define QCN9000_DEVICE_ID				0x1104
+#define QCN96XX_DEVICE_ID				0x1113
+#define QCN95XX_DEVICE_ID				0x1114
 #define MAX_UNWINDOWED_ADDRESS				0x80000
 #define WINDOW_ENABLE_BIT				0x40000000
 #define WINDOW_SHIFT					19
@@ -158,6 +160,8 @@
 #define WINDOW_RANGE_MASK				0x7FFFF
 
 #define QCN9224_PCIE_REMAP_BAR_CTRL_OFFSET		0x310C
+#define QCN9625_PCIE_REMAP_BAR_CTRL_OFFSET		0x3278
+#define QCN9625_WINDOW_VALUE_MASK			0x7F
 #define PCIE_SOC_GLOBAL_RESET_ADDRESS			0x3008
 #define QCN9224_TCSR_SOC_HW_VERSION			0x1B00000
 #define QCN9224_TCSR_SOC_HW_VERSION_MASK		GENMASK(11,8)
@@ -1276,24 +1280,26 @@ int cal_qcn9224(int debug);
 
 #ifdef CONFIG_IPQ_PCIE
 /**
- * pci_select_window() - Reprogram the BAR remap control register based
- *			 on the offset.
+ * pci_select_window() - Select the BAR remap window for a QCN device
  *
- * @bar0_base - BAR address
- * @offset - Offset to calculate the window
+ * @device_id: PCI device ID
+ * @bar0_base: BAR address
+ * @offset: Register offset to map
+ * Return: 0 on success, -EINVAL for an unsupported device ID
  */
-void pci_select_window(uintptr_t bar0_base, uint32_t offset);
+int pci_select_window(u32 device_id, uintptr_t bar0_base, u32 offset);
 
 /**
  * print_error_code() - Print common BHI error code registers
  *
+ * @device_id - PCI device ID
  * @bar0_base - BAR address
  * @pbl_log - Enable/Disable printing of PBL error logs
  */
-void print_error_code(uintptr_t bar0_base, bool pbl_log);
+void print_error_code(u32 device_id, uintptr_t bar0_base, bool pbl_log);
 
 /**
- * qcn92xx_global_soc_reset - Trigger SOC global register on QCN9224
+ * qcn92xx_global_soc_reset - Trigger SoC global reset on a QCN PCIe endpoint
  *
  * @bar0_base - BAR address
  * @force_reset - Write 1 if set, else write 5 to soc global reset register
