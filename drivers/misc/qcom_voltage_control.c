@@ -112,11 +112,14 @@ struct qvc_plat {
 	int nrails;
 };
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const struct qcom_voltage_policy_state ipq5210_soc_cx_policy[] = {
 	{ QVC_MODE_MASK_NOMINAL, 850000, 850000, 850000 },
 	{ QVC_MODE_MASK_NOMINAL, 862500, 920000, 920000 },
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static const struct qcom_voltage_policy_state ipq9650_soc_cx_policy[] = {
 	{ QVC_MODE_MASK_NOMINAL, 750000, 750000, 750000 },
 	{ QVC_MODE_MASK_NOMINAL, 755000, 820000, 820000 },
@@ -128,7 +131,9 @@ static const struct qcom_voltage_policy_state ipq9650_ddr_cx_policy[] = {
 	{ QVC_MODE_MASK_TURBO, 805000, 890000, 890000 },
 	{ QVC_MODE_MASK_TURBO, 895000, 960000, 960000 },
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const struct qvc_rail_desc ipq5210_rails[] = {
 	{
 		.rail_name = "soc_cx",
@@ -146,7 +151,9 @@ static const struct qvc_rail_desc ipq5210_rails[] = {
 		.npolicy = ARRAY_SIZE(ipq5210_soc_cx_policy),
 	},
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static const struct qvc_rail_desc ipq9650_rails[] = {
 	{
 		.rail_name = "soc_cx",
@@ -193,16 +200,21 @@ static const struct qvc_rail_desc ipq9650_rails[] = {
 		.npolicy = ARRAY_SIZE(ipq9650_ddr_cx_policy),
 	},
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const struct qvc_target_desc ipq5210_desc = {
 	.rails = ipq5210_rails,
 	.nrails = ARRAY_SIZE(ipq5210_rails),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static const struct qvc_target_desc ipq9650_desc = {
 	.rails = ipq9650_rails,
 	.nrails = ARRAY_SIZE(ipq9650_rails),
 };
+#endif
 
 static u32 qvc_mode_to_mask(enum qcom_voltage_mode mode)
 {
@@ -727,14 +739,18 @@ static int qvc_probe(struct udevice *dev)
 }
 
 static const struct udevice_id qvc_ids[] = {
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 	{
 		.compatible = "qcom,ipq5210-fuse-voltage-control",
 		.data = (ulong)&ipq5210_desc,
 	},
+#endif
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 	{
 		.compatible = "qcom,ipq9650-fuse-voltage-control",
 		.data = (ulong)&ipq9650_desc,
 	},
+#endif
 	{ }
 };
 

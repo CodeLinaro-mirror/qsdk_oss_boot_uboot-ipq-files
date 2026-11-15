@@ -1813,6 +1813,7 @@ const struct alpha_pll_ops clk_alpha_pll_zonda_ops = {
 /**
  * List of Target specific PLL offsets
  */
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424) || IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const u8 ipq5424_pll_offsets[][PLL_OFF_MAX_REGS] = {
 	[CLK_ALPHA_PLL_TYPE_DEFAULT] =  {
 		[PLL_OFF_L_VAL] = 0x04,
@@ -1836,10 +1837,12 @@ static const u8 ipq5424_pll_offsets[][PLL_OFF_MAX_REGS] = {
 		[PLL_OFF_STATUS] = 0x20,
 	},
 };
+#endif
 
 /**
  * List of Target specific PLLs
  */
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424)
 static struct clk_alpha_pll ipq5424_gpll0 = {
 	.regs = ipq5424_pll_offsets[CLK_ALPHA_PLL_TYPE_DEFAULT],
 };
@@ -1859,7 +1862,9 @@ static struct clk_alpha_pll ipq5424_apss_pll = {
 static struct clk_alpha_pll ipq5424_l3_pll = {
 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_ZONDA],
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 /*
  * APSS PLL offsets for IPQ5210 follow the APSS-Huayra layout from Linux.
  */
@@ -1891,7 +1896,9 @@ static struct clk_alpha_pll ipq5210_gpll4 = {
 static struct clk_alpha_pll ipq5210_apss_pll = {
 	.regs = ipq5210_apss_pll_offsets[CLK_ALPHA_PLL_TYPE_HUAYRA],
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static struct clk_alpha_pll ipq9650_gpll0 = {
 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_LUCID_FAST_N6RF],
 };
@@ -1911,7 +1918,9 @@ static struct clk_alpha_pll ipq9650_apss_pll = {
 static struct clk_alpha_pll ipq9650_l3_pll = {
 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_ZONDA],
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5610)
 static struct clk_alpha_pll ipq5610_gpll0 = {
 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_LUCID_FAST_N6RF],
 };
@@ -1923,10 +1932,12 @@ static struct clk_alpha_pll ipq5610_gpll2 = {
 static struct clk_alpha_pll ipq5610_gpll4 = {
 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_LUCID_FAST_N6RF],
 };
+#endif
 
 /**
  * List of Target specific PLL Configs
  */
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424)
 static const struct alpha_pll_config ipq5424_gpll0_config = {
 	.alpha = 0x55555555,
 	.alpha_hi = 0x55,
@@ -2001,7 +2012,9 @@ static const struct alpha_pll_config ipq5424_l3_pll_config = {
 	.aux_output_mask = BIT(1),
 	.main_output_mask = BIT(0),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const struct alpha_pll_config ipq5210_gpll0_config = {
 	.alpha = 0x55555555,
 	.alpha_hi = 0x55,
@@ -2058,7 +2071,9 @@ static const struct alpha_pll_config ipq5210_apss_pll_config = {
 	.aux_output_mask = BIT(1),
 	.main_output_mask = BIT(0),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static const struct alpha_pll_config ipq9650_gpll0_config = {
 	.alpha = 0x5555,
 	.l = 0x21,
@@ -2173,7 +2188,9 @@ static const struct alpha_pll_config ipq9650_v2_l3_pll_config = {
 	.aux_output_mask = BIT(1),
 	.main_output_mask = BIT(0),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5610)
 static const struct alpha_pll_config ipq5610_gpll0_config = {
 	.alpha = 0x5555,
 	.l = 0x21,
@@ -2224,10 +2241,12 @@ static const struct alpha_pll_config ipq5610_gpll4_config = {
 	.even_output_mask = BIT(1),
 	.main_output_mask = BIT(0),
 };
+#endif
 
 /**
  * List of Target specific PLL descriptors
  */
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424)
 static const struct clk_alpha_pll_desc ipq5424_plls[] = {
 	{
 		.name = "gpll0",
@@ -2260,7 +2279,9 @@ static const struct clk_alpha_pll_desc ipq5424_plls[] = {
 		 */
 	}
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 static const struct clk_alpha_pll_desc ipq5210_plls[] = {
 	{
 		.name = "gpll0",
@@ -2288,7 +2309,9 @@ static const struct clk_alpha_pll_desc ipq5210_plls[] = {
 		 */
 	}
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 static const struct clk_alpha_pll_desc ipq9650_plls[] = {
 	{
 		.name = "gpll0",
@@ -2339,7 +2362,9 @@ static const struct clk_alpha_pll_desc ipq9650_v2_plls[] = {
 		 */
 	}
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5610)
 static const struct clk_alpha_pll_desc ipq5610_plls[] = {
 	{
 		.name = "gpll0",
@@ -2362,20 +2387,26 @@ static const struct clk_alpha_pll_desc ipq5610_plls[] = {
 		 */
 	}
 };
+#endif
 
 /**
  * List of Target specific PLL table information
  */
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424)
 const struct clk_alpha_pll_tbl ipq5424_pll_tbl = {
 	.pll_desc_base = ipq5424_plls,
 	.num_plls = ARRAY_SIZE(ipq5424_plls),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
 const struct clk_alpha_pll_tbl ipq5210_pll_tbl = {
 	.pll_desc_base = ipq5210_plls,
 	.num_plls = ARRAY_SIZE(ipq5210_plls),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 const struct clk_alpha_pll_tbl ipq9650_pll_tbl = {
 	.pll_desc_base = ipq9650_plls,
 	.num_plls = ARRAY_SIZE(ipq9650_plls),
@@ -2385,11 +2416,14 @@ const struct clk_alpha_pll_tbl ipq9650_v2_pll_tbl = {
 	.pll_desc_base = ipq9650_v2_plls,
 	.num_plls = ARRAY_SIZE(ipq9650_v2_plls),
 };
+#endif
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ5610)
 const struct clk_alpha_pll_tbl ipq5610_pll_tbl = {
 	.pll_desc_base = ipq5610_plls,
 	.num_plls = ARRAY_SIZE(ipq5610_plls),
 };
+#endif
 
 /**
  * ipq_clk_pll_lookup() - lookup a PLL by name
@@ -2410,9 +2444,11 @@ clk_alpha_pll_desc *ipq_clk_pll_lookup(struct udevice *dev, const char *name)
 		return NULL;
 	}
 
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
 	if (device_is_compatible(dev, "qcom,ipq9650-v2-clk-pll"))
 		pll_tbl = &ipq9650_v2_pll_tbl;
 	else
+#endif
 		pll_tbl = (const struct clk_alpha_pll_tbl *)dev_get_driver_data(dev);
 
 	if (!pll_tbl || !pll_tbl->pll_desc_base || !pll_tbl->num_plls) {
@@ -2589,22 +2625,35 @@ static int ipq_clk_pll_probe(struct udevice *dev)
 static const struct udevice_id ipq_clk_pll_of_match[] = {
 	{
 		.compatible = "qcom,ipq-clk-pll"
-	}, {
+	},
+#if IS_ENABLED(CONFIG_TARGET_IPQ5424)
+	{
 		.compatible = "qcom,ipq5424-clk-pll",
 		.data = (ulong)&ipq5424_pll_tbl
-	}, {
+	},
+#endif
+#if IS_ENABLED(CONFIG_TARGET_IPQ5210)
+	{
 		.compatible = "qcom,ipq5210-clk-pll",
 		.data = (ulong)&ipq5210_pll_tbl
-	}, {
+	},
+#endif
+#if IS_ENABLED(CONFIG_TARGET_IPQ9650)
+	{
 		.compatible = "qcom,ipq9650-clk-pll",
 		.data = (ulong)&ipq9650_pll_tbl
 	}, {
 		.compatible = "qcom,ipq9650-v2-clk-pll",
 		.data = (ulong)&ipq9650_v2_pll_tbl
-	}, {
+	},
+#endif
+#if IS_ENABLED(CONFIG_TARGET_IPQ5610)
+	{
 		.compatible = "qcom,ipq5610-clk-pll",
 		.data = (ulong)&ipq5610_pll_tbl
-	}, {
+	},
+#endif
+	{
 		/**
 		 * List Terminator
 		 */

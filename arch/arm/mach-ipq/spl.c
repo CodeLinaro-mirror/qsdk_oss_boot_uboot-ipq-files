@@ -3562,6 +3562,32 @@ void ipq_spl_failsafe_init(u8 boot_device)
 }
 
 /**
+ * ipq_spl_env_get_num() - Read a numeric value from the linear ENV
+ * @name:	Name of the environment variable
+ * @base:	Number base (10 or 16)
+ * @def:	Value returned if the variable is missing or not a number
+ *
+ * Uses env_get_f() to read directly from gd->env_addr, instead of
+ * env_get(), whose hashtable path (never taken in SPL) links in the
+ * hashtable, env flags/attr and regex code.
+ *
+ * Return: decoded value, or @def
+ */
+static ulong ipq_spl_env_get_num(const char *name, int base, ulong def)
+{
+	char buf[sizeof(gd->env_buf)];
+	char *endp;
+	ulong val;
+
+	if (env_get_f(name, buf, sizeof(buf)) < 0)
+		return def;
+
+	val = simple_strtoul(buf, &endp, base);
+
+	return (endp == buf) ? def : val;
+}
+
+/**
  * ipq_spl_failsafe_get_env_info() - Read and parse ENV partition for
  *                                    failsafe boot parameters
  * @boot_device: Boot device type
@@ -3643,20 +3669,20 @@ int ipq_spl_failsafe_get_env_info(u8 boot_device)
 		/*
 		 * Populate failsafe fields from ENV
 		 */
-		g_bootrec.env_failover = env_get_hex("failover",
-						     g_bootrec.env_failover);
+		g_bootrec.env_failover = ipq_spl_env_get_num("failover", 16,
+						g_bootrec.env_failover);
 		if (g_bootrec.env_failover > 1)
 			g_bootrec.env_failover = 0;
 
-		g_bootrec.env_bootlimit = env_get_ulong("bootlimit", 10,
-						       g_bootrec.env_bootlimit);
+		g_bootrec.env_bootlimit = ipq_spl_env_get_num("bootlimit", 10,
+						g_bootrec.env_bootlimit);
 		if ((g_bootrec.env_bootlimit == 0) ||
 		    (g_bootrec.env_bootlimit > 31))
 			g_bootrec.env_bootlimit =
 				(ulong)(IPQ_SPL_DEFAULT_BOOTLIMIT);
 
-		g_bootrec.env_bootfrom = env_get_hex("bootfrom",
-						     g_bootrec.env_bootfrom);
+		g_bootrec.env_bootfrom = ipq_spl_env_get_num("bootfrom", 16,
+						g_bootrec.env_bootfrom);
 		if (g_bootrec.env_bootfrom > 1)
 			g_bootrec.env_bootfrom = 0;
 	} else {

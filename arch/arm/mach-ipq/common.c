@@ -2723,7 +2723,7 @@ void ipq_update_lmb_reservation(void)
 #else
 void ipq_update_lmb_reservation(void) {}
 #endif
-#if defined(CONFIG_MMC)
+#if CONFIG_IS_ENABLED(MMC_WRITE)
 static int mmc_send_wp_set_clr(struct mmc *mmc, unsigned int start,
 					unsigned int size, int set_clr)
 {
