@@ -2331,6 +2331,44 @@ struct ipq_spl_img_ctx *ipq_spl_get_img_ctx_by_name(char *img_name)
 	return NULL;
 }
 
+static int ipq_spl_set_iftbl_entry(struct interface_table *if_tbl,
+				   const char *name, u64 address, u32 size,
+				   u32 attributes)
+{
+	struct interface_table_entry *entry;
+	size_t name_len;
+	u32 entry_idx;
+
+	if (!if_tbl || !name)
+		return -EINVAL;
+
+	name_len = strlen(name);
+	if (name_len >= sizeof(if_tbl->if_table_entries[0].entry_name))
+		return -ENAMETOOLONG;
+
+	for (entry_idx = 0; entry_idx < if_tbl->num_entries; entry_idx++) {
+		entry = &if_tbl->if_table_entries[entry_idx];
+		if (!strcmp(entry->entry_name, name))
+			goto update_entry;
+	}
+
+	if (if_tbl->num_entries >= if_tbl->max_entries ||
+	    if_tbl->num_entries >= MAX_ENTRIES)
+		return -ENOSPC;
+
+	entry = &if_tbl->if_table_entries[if_tbl->num_entries];
+	memset(entry, 0, sizeof(*entry));
+	memcpy(entry->entry_name, name, name_len + 1);
+	if_tbl->num_entries++;
+
+update_entry:
+	entry->address = address;
+	entry->size = size;
+	entry->attributes = attributes;
+
+	return 0;
+}
+
 /**
  * ipq_spl_dpr_fixup() - Perform fixups for the DPR ELF image.
  * @ctx:	Pointer to the global SPL context.
