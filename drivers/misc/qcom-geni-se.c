@@ -46,11 +46,13 @@ static const se_geni_revision uart_v1_se_geni_rev = {
 	.config_version = 0xA,
 };
 
+#if CONFIG_IS_ENABLED(I2C)
 static const se_geni_revision i2c_v1_se_geni_rev = {
 	.serial_protocol = 0x3,
 	.firmware_version = 0x204,
 	.config_version = 0x9,
 };
+#endif
 
 static u32 spi_v1_se_geni_cfg_reg_0_18[] = {
 	0x00000000, 0x00000400, 0x00000000, 0x00000000, 0x00240E78, 0x00011088,
@@ -66,12 +68,14 @@ static u32 uart_v1_se_geni_cfg_reg_0_18[] = {
 	0x00000B00
 };
 
+#if CONFIG_IS_ENABLED(I2C)
 static u32 i2c_v1_se_geni_cfg_reg_0_18[] = {
 	0x00000090, 0x00000000, 0x00000090, 0x00000000, 0x00038028, 0x00084080,
 	0x00000343, 0x00010000, 0x00000000, 0x00001A00, 0x00000100, 0x00000000,
 	0x00000000, 0x00000000, 0x00808008, 0x001C0020, 0x00000000, 0x00020000,
 	0x00000000
 };
+#endif
 
 static u32 spi_v1_se_geni_cfg_reg_64_113[] = {
 	0x00000201, 0x0001FE05, 0x0002C2E7, 0x0A435C00, 0x0010011A, 0x08800000,
@@ -97,6 +101,7 @@ static u32 uart_v1_se_geni_cfg_reg_64_113[] = {
 	0x00000000, 0x00000055
 };
 
+#if CONFIG_IS_ENABLED(I2C)
 static u32 i2c_v1_se_geni_cfg_reg_64_113[] = {
 	0x00000201, 0x0001FC01, 0x00036222, 0x09C01FFC, 0x00100120, 0x02C00000,
 	0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
@@ -108,6 +113,7 @@ static u32 i2c_v1_se_geni_cfg_reg_64_113[] = {
 	0x00000000, 0x00000000, 0x00C00000, 0x00000000, 0x00000000, 0x00000000,
 	0x00000000, 0x00000055
 };
+#endif
 
 static u32 spi_v1_se_geni_cfg_ram[] = {
 	0x000007CE, 0x00000000, 0x00000000, 0x00000000, 0x0011A800, 0x0034C020,
@@ -265,6 +271,7 @@ static u32 uart_v1_se_geni_cfg_ram[] = {
 	0x007F6001, 0x009F7A53
 };
 
+#if CONFIG_IS_ENABLED(I2C)
 static u32 i2c_v1_se_geni_cfg_ram[] = {
 	0x000000DE, 0x00000000, 0x00000000, 0x00000000, 0x000A2800, 0x00596D20,
 	0x000A4800, 0x00596D10, 0x000A6800, 0x00596D10, 0x000A0800, 0x00596D28,
@@ -325,6 +332,7 @@ static u32 i2c_v1_se_geni_cfg_ram[] = {
 	0x007F3906, 0x009D79B9, 0x00028000, 0x009F529B, 0x001F4000, 0x007F0409,
 	0x009F7A9B
 };
+#endif
 
 struct geni_se_cfg {
 	const se_geni_revision *revision;
@@ -348,6 +356,7 @@ static const struct geni_se_cfg spi_v1_se_geni_cfg = {
 	.se_mode = GENI_SE_SPI,
 };
 
+#if CONFIG_IS_ENABLED(I2C)
 static const struct geni_se_cfg i2c_v1_se_geni_cfg = {
 	.revision = &i2c_v1_se_geni_rev,
 	.reg_0_18 = i2c_v1_se_geni_cfg_reg_0_18,
@@ -358,6 +367,7 @@ static const struct geni_se_cfg i2c_v1_se_geni_cfg = {
 	.ram_len = ARRAY_SIZE(i2c_v1_se_geni_cfg_ram),
 	.se_mode = GENI_SE_I2C,
 };
+#endif
 
 static const struct geni_se_cfg uart_v1_se_geni_cfg = {
 	.revision = &uart_v1_se_geni_rev,
@@ -457,10 +467,12 @@ static const struct udevice_id qcom_geni_se_ids[] = {
 		.compatible = "qcom,geni-spi-fw-v1",
 		.data = (ulong)&spi_v1_se_geni_cfg,
 	},
+#if CONFIG_IS_ENABLED(I2C)
 	{
 		.compatible = "qcom,geni-i2c-fw-v1",
 		.data = (ulong)&i2c_v1_se_geni_cfg,
 	},
+#endif
 	{
 		.compatible = "qcom,geni-uart-fw-v1",
 		.data = (ulong)&uart_v1_se_geni_cfg,
