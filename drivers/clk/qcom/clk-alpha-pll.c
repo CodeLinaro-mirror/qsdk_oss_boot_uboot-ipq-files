@@ -1106,6 +1106,14 @@ static int clk_huayra_pll_enable(struct clk_alpha_pll *pll)
 	clkreg_update_bits(PLL_MODE(pll), PLL_BYPASSNL, PLL_BYPASSNL);
 
 	/*
+	 * ATE WAR for IPQ5210 APSSPLL, to toggle PLL_BYPASSNL
+	 */
+	if (IS_ENABLED(CONFIG_TARGET_IPQ5210)) {
+		clkreg_update_bits(PLL_MODE(pll), PLL_BYPASSNL, 0);
+		clkreg_update_bits(PLL_MODE(pll), PLL_BYPASSNL, PLL_BYPASSNL);
+	}
+
+	/*
 	 * H/W requires a 5us delay between disabling the bypass and
 	 * de-asserting the reset.
 	 */
