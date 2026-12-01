@@ -272,9 +272,10 @@ config ETH_MAX_UNIPHY
 
 config IPQ_QCN9224_FUSING
 	depends on IPQ_PCIE
-	bool "Enable QCN9224 Fusing"
+	bool "Enable QCN PCIe Fusing"
 	help
-	  This config is to enable QCN9224 Fusing.
+	  Enable fuse-blower support for QCN9224, QCN95xx and QCN96xx PCIe
+	  endpoints. The matching fuse-blower image must be loaded before use.
 
 config IPQ_SMP_CMD_SUPPORT
 	bool "IPQ SMP command support"

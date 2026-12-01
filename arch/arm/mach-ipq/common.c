@@ -3243,26 +3243,38 @@ void reset_cpu(void)
 #endif /* CONFIG_SPL && !CONFIG_SYSRESET */
 
 #ifdef CONFIG_IPQ_PCIE
-void pci_select_window(uintptr_t bar0_base, u32 offset)
+int pci_select_window(u32 device_id, uintptr_t bar0_base, u32 offset)
 {
-	u32 window = (offset >> WINDOW_SHIFT) & WINDOW_VALUE_MASK;
-	u32 prev_window = 0, curr_window = 0, prev_cleared_window = 0;
+	u32 remap_offset, window_mask, window;
+	u32 prev_window, curr_window, prev_cleared_window;
 
-	prev_window = readl(bar0_base + QCN9224_PCIE_REMAP_BAR_CTRL_OFFSET);
+	switch (device_id) {
+	case QCN9224_DEVICE_ID:
+		remap_offset = QCN9224_PCIE_REMAP_BAR_CTRL_OFFSET;
+		window_mask = WINDOW_VALUE_MASK;
+		break;
+	case QCN95XX_DEVICE_ID:
+	case QCN96XX_DEVICE_ID:
+		remap_offset = QCN9625_PCIE_REMAP_BAR_CTRL_OFFSET;
+		window_mask = QCN9625_WINDOW_VALUE_MASK;
+		break;
+	default:
+		printf("Unsupported QCN PCI device ID 0x%x for BAR remap\n",
+		       device_id);
+		return -EINVAL;
+	}
 
-	/* Clear out last 6 bits of window register */
-	prev_cleared_window = prev_window & ~(0x3f);
-
-	/* Write the new last 6 bits of window register. Only window 1 values
-	 * are changed. Window 2 and 3 are unaffected.
-	 */
+	window = (offset >> WINDOW_SHIFT) & window_mask;
+	prev_window = readl(bar0_base + remap_offset);
+	prev_cleared_window = prev_window & ~window_mask;
 	curr_window = prev_cleared_window | window;
 
-	writel(WINDOW_ENABLE_BIT | curr_window,
-	       bar0_base + QCN9224_PCIE_REMAP_BAR_CTRL_OFFSET);
+	writel(WINDOW_ENABLE_BIT | curr_window, bar0_base + remap_offset);
+
+	return 0;
 }
 
-void print_error_code(uintptr_t bar0_base, bool pbl_log)
+void print_error_code(u32 device_id, uintptr_t bar0_base, bool pbl_log)
 {
 	int i;
 	u32 val;
@@ -3284,12 +3296,18 @@ void print_error_code(uintptr_t bar0_base, bool pbl_log)
 	};
 
 	for (i = 0; error_reg[i].name; i++) {
+		if (error_reg[i].offset == PCIE_LOCAL_RSV0 &&
+		    device_id != QCN9224_DEVICE_ID)
+			continue;
+
 		val = readl(bar0_base + error_reg[i].offset);
 		printf("Reg: %s value: 0x%x\n", error_reg[i].name, val);
 	}
 
 	if (pbl_log) {
-		pci_select_window(bar0_base, QCN9224_TCSR_PBL_LOGGING_REG);
+		if (pci_select_window(device_id, bar0_base,
+				      QCN9224_TCSR_PBL_LOGGING_REG))
+			return;
 		val = readl(bar0_base + WINDOW_START +
 			    (QCN9224_TCSR_PBL_LOGGING_REG & WINDOW_RANGE_MASK));
 		printf("Reg: TCSR_PBL_LOGGING: 0x%x\n", val);
@@ -3598,7 +3616,7 @@ static int do_cal_qcn9224(struct cal_config *cfg,
 	if (ret) {
 		printf("Calibration bin Download failed, BHI_STATUS 0x%x, ret %d\n",
 		       val, ret);
-		print_error_code(bar0_base, true);
+		print_error_code(QCN9224_DEVICE_ID, bar0_base, true);
 		ret = -EINVAL;
 		goto fail;
 	}
@@ -3609,7 +3627,7 @@ static int do_cal_qcn9224(struct cal_config *cfg,
 	if (ret) {
 		printf("EXECENV is not correct, BHI_EXECENV 0x%x, ret %d\n",
 		       val, ret);
-		print_error_code(bar0_base, true);
+		print_error_code(QCN9224_DEVICE_ID, bar0_base, true);
 		ret = -EINVAL;
 		goto fail;
 	}
