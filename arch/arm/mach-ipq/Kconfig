@@ -356,6 +356,7 @@ config ETH_MAX_MAC
 	default 2 if TARGET_IPQ5332
 	default 6 if (TARGET_IPQ5210 || TARGET_IPQ9574 || TARGET_IPQ9650)
 	default 3 if TARGET_IPQ5424
+	default 7 if TARGET_IPQ5610
 	help
 	  This config gives the maximum MAC support in SoC.
 
