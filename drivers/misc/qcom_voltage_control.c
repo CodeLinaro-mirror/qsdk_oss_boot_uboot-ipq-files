@@ -123,7 +123,8 @@ static const struct qcom_voltage_policy_state ipq9650_soc_cx_policy[] = {
 };
 
 static const struct qcom_voltage_policy_state ipq9650_ddr_cx_policy[] = {
-	{ QVC_MODE_MASK_NOMINAL, 750000, 815000, 815000 },
+	{ QVC_MODE_MASK_NOMINAL, 0, 750000, 750000 },
+	{ QVC_MODE_MASK_NOMINAL, 755000, 0xffffffff, 815000 },
 	{ QVC_MODE_MASK_TURBO, 750000, 800000, 815000 },
 	{ QVC_MODE_MASK_TURBO, 805000, 890000, 890000 },
 	{ QVC_MODE_MASK_TURBO, 895000, 960000, 960000 },
@@ -178,7 +179,7 @@ static const struct qvc_rail_desc ipq9650_rails[] = {
 				.mask2 = 0x1f,
 				.value_shift2 = 2,
 			},
-			.vref_uv = 815000,
+			.vref_uv = 750000,
 			.valid = true,
 		},
 		.turbo = {
