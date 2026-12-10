@@ -698,6 +698,13 @@ void dram_bank_mmu_setup(int bank)
 	 * XPU violations from cache writebacks.
 	 */
 	ipq_remap_secure_regions();
+
+#ifdef NONCACHED_MEM_REGION_ADDR
+	for (i = NONCACHED_MEM_REGION_ADDR >> MMU_SECTION_SHIFT;
+	     i <= (NONCACHED_MEM_REGION_ADDR + NONCACHED_MEM_REGION_SIZE - 1) >>
+		  MMU_SECTION_SHIFT; i++)
+		set_section_dcache(i, DCACHE_OFF);
+#endif
 }
 
 void enable_caches(void)
